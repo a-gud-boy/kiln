@@ -1,0 +1,173 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag (e.g. v0.1.0)'
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: always
+  LLAMA_CPP_TAG: b13435
+
+jobs:
+  build-macos:
+    name: Build macOS (Apple Silicon)
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Resolve release tag
+        id: meta
+        run: |
+          TAG="${{ inputs.tag || github.ref_name }}"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache cargo
+        uses: Swatinem/rust-cache@v2
+
+      - name: Run tests
+        run: cargo test --locked
+
+      - name: Build release binary
+        run: cargo build --release --locked
+
+      - name: Download official llama.cpp macOS arm64 (Metal)
+        run: |
+          mkdir -p /tmp/llama-extract
+          curl -fsSL \
+            "https://github.com/ggml-org/llama.cpp/releases/download/${LLAMA_CPP_TAG}/llama-${LLAMA_CPP_TAG}-bin-macos-arm64.tar.gz" \
+            -o /tmp/llama-macos.tar.gz
+          tar -xzf /tmp/llama-macos.tar.gz -C /tmp/llama-extract
+
+      - name: Package Kiln.app and DMG
+        run: |
+          chmod +x scripts/package-macos.sh
+          LLAMA_DIR="$(find /tmp/llama-extract -type f -name llama-server -exec dirname {} \; | head -n 1)"
+          scripts/package-macos.sh "${{ steps.meta.outputs.tag }}" target/release/kiln "$LLAMA_DIR" dist
+
+      - name: Upload macOS artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist-macos-arm64
+          path: dist/*.dmg
+
+  build-linux:
+    name: Build Linux (x86_64 Vulkan/CPU)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Resolve release tag
+        id: meta
+        run: |
+          TAG="${{ inputs.tag || github.ref_name }}"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+
+      - name: Install Linux GUI dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            pkg-config \
+            libxkbcommon-dev \
+            libwayland-dev \
+            libegl1-mesa-dev \
+            libgl1-mesa-dev \
+            libx11-dev \
+            libxcursor-dev \
+            libxi-dev \
+            libxrandr-dev \
+            libvulkan1
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache cargo
+        uses: Swatinem/rust-cache@v2
+
+      - name: Run tests
+        run: cargo test --locked
+
+      - name: Build release binary
+        run: cargo build --release --locked
+
+      - name: Download official llama.cpp Linux x86_64 (Vulkan/CPU)
+        run: |
+          mkdir -p /tmp/llama-extract
+          curl -fsSL \
+            "https://github.com/ggml-org/llama.cpp/releases/download/${LLAMA_CPP_TAG}/llama-${LLAMA_CPP_TAG}-bin-ubuntu-vulkan-x64.tar.gz" \
+            -o /tmp/llama-linux.tar.gz
+          tar -xzf /tmp/llama-linux.tar.gz -C /tmp/llama-extract
+
+      - name: Package Linux tar.gz
+        run: |
+          chmod +x scripts/package-linux.sh
+          LLAMA_DIR="$(find /tmp/llama-extract -type f -name llama-server -exec dirname {} \; | head -n 1)"
+          scripts/package-linux.sh "${{ steps.meta.outputs.tag }}" vulkan target/release/kiln "$LLAMA_DIR" dist
+
+      - name: Upload Linux artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist-linux-vulkan
+          path: dist/*.tar.gz
+
+  publish:
+    name: Publish GitHub Release
+    needs: [build-macos, build-linux]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Resolve release tag
+        id: meta
+        run: |
+          TAG="${{ inputs.tag || github.ref_name }}"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+
+      - name: Download all release artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+
+      - name: Generate SHA-256 checksums
+        run: |
+          cd release-assets
+          sha256sum * > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Create Release Notes
+        run: |
+          cat <<EOF > release-notes.md
+          ## Kiln ${{ steps.meta.outputs.tag }}
+
+          Native Rust desktop studio for running local LLMs with bundled \`llama-server\` support.
+
+          ### Downloads
+          - **macOS (Apple Silicon / Metal)**: \`kiln-${{ steps.meta.outputs.tag }}-macos-arm64.dmg\` — \`Kiln.app\` with bundled \`llama.cpp\` (${LLAMA_CPP_TAG}, Metal).
+          - **Linux (x86_64 / Vulkan + CPU)**: \`kiln-${{ steps.meta.outputs.tag }}-linux-x86_64-vulkan.tar.gz\` — native \`kiln\` binary with bundled \`llama.cpp\` (${LLAMA_CPP_TAG}, Vulkan/CPU).
+          - **Linux (x86_64 / CUDA)**: \`kiln-${{ steps.meta.outputs.tag }}-linux-x86_64-cuda.tar.gz\` (when attached) — native \`kiln\` binary with bundled CUDA \`llama-server\`.
+
+          ### macOS First Launch (Ad-Hoc Signed Build)
+          This release is ad-hoc signed rather than Apple-notarized. After dragging **Kiln.app** into **Applications**, clear the macOS quarantine attribute once in Terminal before opening:
+          \`\`\`bash
+          xattr -dr com.apple.quarantine /Applications/Kiln.app
+          \`\`\`
+          EOF
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.tag }}
+          name: Kiln ${{ steps.meta.outputs.tag }}
+          body_path: release-notes.md
+          files: release-assets/*

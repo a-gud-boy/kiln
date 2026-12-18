@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Kiln
+Comment=Native Rust desktop studio for running local LLMs
+Exec=kiln
+Icon=kiln
+Terminal=false
+Categories=Development;Utility;
+StartupWMClass=kiln

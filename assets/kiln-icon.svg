@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Kiln app icon">
+  <defs>
+    <!-- Deep Marine-Ink architectural slate tile -->
+    <linearGradient id="tile-bg" x1="80" y1="20" x2="432" y2="492" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1B2638"/>
+      <stop offset="48%" stop-color="#111824"/>
+      <stop offset="100%" stop-color="#0B0F17"/>
+    </linearGradient>
+
+    <!-- Matte directional top sheen -->
+    <linearGradient id="tile-sheen" x1="256" y1="16" x2="256" y2="260" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#8CB4F5" stop-opacity="0.11"/>
+      <stop offset="100%" stop-color="#8CB4F5" stop-opacity="0"/>
+    </linearGradient>
+
+    <!-- Machined bevel stroke on the outer tile -->
+    <linearGradient id="tile-border" x1="256" y1="16" x2="256" y2="496" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#435B7E" stop-opacity="0.92"/>
+      <stop offset="42%" stop-color="#243349" stop-opacity="0.65"/>
+      <stop offset="100%" stop-color="#090D14" stop-opacity="0.95"/>
+    </linearGradient>
+
+    <!-- Subtle Signal Cobalt ambient kiln glow behind lower-right spark block -->
+    <radialGradient id="cobalt-glow" cx="375" cy="361" r="158" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2563EB" stop-opacity="0.44"/>
+      <stop offset="52%" stop-color="#134EE6" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#134EE6" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- Cool Architectural Silver K finish -->
+    <linearGradient id="silver-k" x1="110" y1="124" x2="320" y2="388" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="58%" stop-color="#EFF3F8"/>
+      <stop offset="100%" stop-color="#D2DCE8"/>
+    </linearGradient>
+
+    <!-- Signal Cobalt precision anchor block -->
+    <linearGradient id="cobalt-block" x1="348" y1="334" x2="402" y2="388" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#5690FF"/>
+      <stop offset="45%" stop-color="#1D5CF2"/>
+      <stop offset="100%" stop-color="#1244C8"/>
+    </linearGradient>
+
+    <!-- Standard SVG 1.1 Gaussian blur for background elevation shadow -->
+    <filter id="soft-shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="8"/>
+    </filter>
+
+    <clipPath id="tile-clip">
+      <rect x="16" y="16" width="480" height="480" rx="112"/>
+    </clipPath>
+  </defs>
+
+  <!-- Base squircle container -->
+  <rect x="16" y="16" width="480" height="480" rx="112" fill="url(#tile-bg)"/>
+
+  <!-- Clipped interior details -->
+  <g clip-path="url(#tile-clip)">
+    <!-- Smooth matte upper directional light -->
+    <rect x="16" y="16" width="480" height="244" fill="url(#tile-sheen)"/>
+
+    <!-- Signal Cobalt kiln glow in lower-right -->
+    <rect x="16" y="16" width="480" height="480" fill="url(#cobalt-glow)"/>
+
+    <!-- Precision recessed inner frame hairline -->
+    <rect x="44" y="44" width="424" height="424" rx="84" fill="none" stroke="#E2ECFA" stroke-opacity="0.065" stroke-width="2"/>
+  </g>
+
+  <!-- Outer machined bevel border -->
+  <rect x="17" y="17" width="478" height="478" rx="111" fill="none" stroke="url(#tile-border)" stroke-width="2"/>
+
+  <!-- Soft elevation shadow beneath glyph -->
+  <g transform="translate(0, 10)" opacity="0.52" filter="url(#soft-shadow)">
+    <path d="M 110 124 L 164 124 L 164 238 L 262 124 L 332 124 L 220 254 L 332 388 L 262 388 L 164 271 L 164 388 L 110 388 Z" fill="#04070C"/>
+    <rect x="348" y="334" width="54" height="54" rx="10" fill="#04070C"/>
+  </g>
+
+  <!-- Crisp unified foreground geometric K glyph + Signal Cobalt anchor -->
+  <g>
+    <path d="M 110 124 L 164 124 L 164 238 L 262 124 L 332 124 L 220 254 L 332 388 L 262 388 L 164 271 L 164 388 L 110 388 Z" fill="url(#silver-k)"/>
+
+    <!-- Signal Cobalt precision anchor block -->
+    <rect x="348" y="334" width="54" height="54" rx="10" fill="url(#cobalt-block)"/>
+    <rect x="349" y="335" width="52" height="52" rx="9" fill="none" stroke="#9FC3FF" stroke-opacity="0.48" stroke-width="2"/>
+  </g>
+</svg>
